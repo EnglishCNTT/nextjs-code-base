@@ -1,0 +1,6 @@
+{
+  "semi": false,
+  "singleQuote": true,
+  "tailwindFunctions": ["cn", "clsx", "cva"],
+  "plugins": ["prettier-plugin-tailwindcss"]
+}

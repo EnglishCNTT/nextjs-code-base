@@ -1,0 +1,82 @@
+# Coding Standards & Project Conventions
+
+## Rendering Strategy
+- **Default to Server Components.** Only add `"use client"` when the component needs browser APIs, event handlers, or React state/effects.
+- Keep pages in `/src/app` thin — they should compose features, not contain business logic.
+
+## Next.js 15 Patterns
+- Use `async`/`await` for all Server Component functions and Route Handler parameters (`params`, `cookies`, `headers`).
+- Access `params` and `searchParams` as plain objects — no `.then()` or `.get()`.
+- `generateMetadata` is the standard way to set per-page `<head>` metadata.
+
+## Component Authoring
+- **Functional components with arrow functions.**
+  ```tsx
+  export const ComponentName = ({ prop }: ComponentProps) => { ... }
+  export default function ComponentName({ prop }: ComponentProps) { ... }
+  ```
+- **PascalCase** for component file names and exported names (e.g., `user-card.tsx`, `UserCard`).
+- **kebab-case** for all other file names.
+- One component per file; co-locate its styles/tests/types with it.
+
+## Import Conventions
+- Prefer **barrel exports** (`index.ts`) per feature or module to keep surface area small.
+- Use absolute `@/` paths (alias for `src/`).
+- Do NOT use `import type` for runtime values — only for purely type-level imports.
+
+## State & Effects
+- Keep state as local as possible. Lift to parent or global store only when truly shared.
+- Prefer Server Actions for mutations; use `useTransition` / `useFormStatus` for pending states.
+
+## Styling
+- Tailwind CSS for all styles. No inline styles except dynamic values.
+- Utility-first: prefer composing Tailwind utilities over writing custom CSS.
+- Design tokens (colors, spacing, typography) live in `globals.css` under `@theme`.
+- Use `cn()` from `@/lib/utils` for conditional className merging.
+
+## TypeScript
+- Strict mode is enforced. Avoid `any`.
+- Define shared types in `/src/types` or co-located `types.ts` files.
+- Prefer `interface` for object shapes, `type` for unions, tuples, and mapped types.
+
+## Naming
+| Thing         | Convention       | Example                        |
+|---------------|------------------|--------------------------------|
+| Components    | PascalCase       | `UserCard`, `NavBar`           |
+| Files         | kebab-case       | `user-card.tsx`, `nav-bar.tsx` |
+| Directories   | kebab-case       | `user-profile/`, `auth/`       |
+| Hooks         | camelCase prefix | `useUser.ts`, `useCount.ts`   |
+| Utilities     | camelCase        | `formatDate.ts`, `getInitials` |
+| CSS variables | kebab-case       | `--brand-primary`              |
+
+## File Organization
+```
+src/
+  app/           # Route segments, layouts, server actions (thin pages only)
+  features/      # Feature modules with co-located components/hooks/services/types
+    shared/      # Cross-cutting: BaseService, shared schemas, utilities
+  components/
+    ui/          # Atomic, reusable shadcn/ui-style primitives
+  hooks/         # Global shared hooks
+  lib/           # Core utilities: cn, api-client, constants
+  services/      # (reserved) global-level API service layer
+  store/         # Global state management
+  types/         # Global shared TypeScript types
+  utils/         # Global pure utility functions
+  docs/          # Architecture decision records, usage guides
+```
+
+## API Client & Networking
+- **Use the `@/lib/api-client`** — the typed fetch wrapper. Never use raw `fetch()` directly.
+- Initialize the singleton once in a dedicated `src/lib/api.ts` file; call it from `layout.tsx`.
+- **Server Components:** call services directly (no client bundle).
+- **Client Components:** use `service.extend({ storage: clientStorage })` for localStorage-based tokens.
+- **Server Actions:** use services inside `"use server"` functions; always call `revalidateTag()` or `revalidatePath()` after mutations.
+- All services extend `@/features/shared/services/base.service.ts` for consistent CRUD + caching.
+- **No `any` in API types** — use `unknown` for raw fetch responses; use `ApiError` for structured errors.
+- Every API response is typed with a Zod schema co-located with the service.
+- **Cache strategy:**
+  - `revalidate: false` → force-fresh (sensitive data, auth)
+  - `revalidate: N` → ISR-style (configurable per request)
+  - `tags: [...]` → tag-based invalidation via `revalidateTag("tagName")`
+
